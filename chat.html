@@ -1,0 +1,1454 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Nyaya — Indian Legal Assistant</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">
+  <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    /* ── Themes ── */
+    [data-theme="dark"] {
+      --bg:           #0a090d;
+      --bg2:          #0e0c12;
+      --surface:      #141219;
+      --surface2:     #1c1924;
+      --surface3:     #221f2e;
+      --border:       rgba(255,255,255,0.06);
+      --border-hover: rgba(201,160,76,0.3);
+      --gold:         #c9a04c;
+      --gold2:        #e8c87a;
+      --gold-dim:     rgba(201,160,76,0.1);
+      --gold-glow:    rgba(201,160,76,0.15);
+      --text:         #ede9e0;
+      --text-mid:     #9d9890;
+      --text-muted:   #5a5750;
+      --user-bg:      #161a25;
+      --bot-bg:       #131118;
+      --overlay:      rgba(0,0,0,0.8);
+      --modal-bg:     #100e15;
+      --shadow:       0 24px 64px rgba(0,0,0,0.5);
+      --inset:        inset 0 1px 0 rgba(255,255,255,0.04);
+    }
+    [data-theme="light"] {
+      --bg:           #f7f4ee;
+      --bg2:          #f0ece3;
+      --surface:      #ffffff;
+      --surface2:     #f5f1e8;
+      --surface3:     #ede8dc;
+      --border:       rgba(0,0,0,0.07);
+      --border-hover: rgba(160,120,40,0.3);
+      --gold:         #996b1a;
+      --gold2:        #7a5010;
+      --gold-dim:     rgba(160,120,40,0.08);
+      --gold-glow:    rgba(160,120,40,0.12);
+      --text:         #1a1714;
+      --text-mid:     #6b6560;
+      --text-muted:   #a8a29c;
+      --user-bg:      #eef1fa;
+      --bot-bg:       #ffffff;
+      --overlay:      rgba(0,0,0,0.5);
+      --modal-bg:     #faf8f4;
+      --shadow:       0 24px 64px rgba(0,0,0,0.12);
+      --inset:        inset 0 1px 0 rgba(255,255,255,0.8);
+    }
+
+    html, body { height: 100%; background: var(--bg); color: var(--text); font-family: 'Outfit', sans-serif; overflow: hidden; }
+
+    /* ── Background texture ── */
+    body::before {
+      content: '';
+      position: fixed; inset: 0; pointer-events: none; z-index: 0;
+      background:
+        radial-gradient(ellipse 60% 40% at 80% 10%, rgba(201,160,76,0.04) 0%, transparent 60%),
+        radial-gradient(ellipse 40% 60% at 10% 90%, rgba(100,80,180,0.03) 0%, transparent 50%);
+    }
+
+    /* ── Disclaimer Modal ── */
+    #disclaimer {
+      position: fixed; inset: 0; z-index: 1000;
+      background: var(--overlay);
+      display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+      backdrop-filter: blur(12px) saturate(1.2);
+      animation: fadeIn 0.3s ease;
+    }
+    @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+    .modal-box {
+      background: var(--modal-bg);
+      border: 1px solid var(--border);
+      border-top: 1px solid rgba(201,160,76,0.2);
+      border-radius: 20px;
+      padding: 40px 36px;
+      max-width: 460px; width: 100%;
+      box-shadow: var(--shadow), 0 0 0 1px var(--border);
+      animation: slideUp 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      position: relative; overflow: hidden;
+    }
+    .modal-box::before {
+      content: '';
+      position: absolute; top: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent, var(--gold), transparent);
+    }
+    @keyframes slideUp { from{opacity:0;transform:translateY(20px) scale(0.97)} to{opacity:1;transform:translateY(0) scale(1)} }
+    .modal-icon { 
+      font-size: 36px; margin-bottom: 16px; display: block;
+      filter: drop-shadow(0 0 12px rgba(201,160,76,0.4));
+    }
+    .modal-box h2 { 
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 28px; font-weight: 400; font-style: italic;
+      margin-bottom: 10px; color: var(--text); letter-spacing: -0.3px;
+    }
+    .modal-box p  { font-size: 13.5px; color: var(--text-mid); line-height: 1.7; margin-bottom: 10px; font-weight: 300; }
+    .modal-box ul { 
+      font-size: 13px; color: var(--text-mid); padding-left: 0;
+      margin: 12px 0 24px; line-height: 2; list-style: none;
+    }
+    .modal-box ul li::before { content: '—'; color: var(--gold); margin-right: 8px; }
+    .modal-accept {
+      width: 100%; padding: 13px;
+      background: linear-gradient(135deg, var(--gold), var(--gold2));
+      color: #0a090d;
+      border: none; border-radius: 12px;
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; font-family: 'Outfit', sans-serif;
+      letter-spacing: 0.3px;
+      transition: all 0.2s; position: relative; overflow: hidden;
+    }
+    .modal-accept::after {
+      content: ''; position: absolute; inset: 0;
+      background: linear-gradient(to bottom, rgba(255,255,255,0.1), transparent);
+    }
+    .modal-accept:hover { transform: translateY(-1px); box-shadow: 0 8px 24px rgba(201,160,76,0.3); }
+    .modal-accept:active { transform: translateY(0); }
+
+    /* ── Shell ── */
+    .shell { 
+      display: flex; flex-direction: column; height: 100vh;
+      max-width: 860px; margin: 0 auto; position: relative; z-index: 1;
+    }
+
+    /* ── Header ── */
+    header {
+      display: flex; align-items: center; gap: 14px;
+      padding: 12px 24px;
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0; background: var(--bg2);
+      backdrop-filter: blur(20px);
+      position: sticky; top: 0; z-index: 100;
+    }
+    header::after {
+      content: '';
+      position: absolute; bottom: 0; left: 0; right: 0; height: 1px;
+      background: linear-gradient(90deg, transparent 0%, var(--gold) 50%, transparent 100%);
+      opacity: 0.2;
+      pointer-events: none;
+    }
+    .logo {
+      width: 38px; height: 38px; border-radius: 10px;
+      background: radial-gradient(135deg at 30% 30%, var(--gold-glow), transparent);
+      border: 1px solid rgba(201,160,76,0.25);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 18px;
+      box-shadow: 0 4px 16px var(--gold-dim), var(--inset);
+      flex-shrink: 0;
+    }
+    .header-text h1 { 
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 20px; font-weight: 600; color: var(--text);
+      letter-spacing: 0.5px; line-height: 1;
+    }
+    .header-text p  { font-size: 10.5px; color: var(--text-muted); letter-spacing: 0.8px; text-transform: uppercase; margin-top: 1px; }
+    .header-right { margin-left: auto; display: flex; align-items: center; gap: 6px; }
+
+    #langSelect {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-size: 12px; font-family: 'Outfit', sans-serif;
+      padding: 6px 10px; border-radius: 9px; cursor: pointer; outline: none;
+      transition: border-color 0.2s; font-weight: 400;
+    }
+    #langSelect:focus, #langSelect:hover { border-color: var(--border-hover); }
+
+    .hdr-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text-muted); font-size: 14px;
+      width: 34px; height: 34px; border-radius: 9px;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all 0.2s;
+    }
+    .hdr-btn:hover { border-color: var(--border-hover); color: var(--gold); background: var(--gold-dim); }
+
+    .status-dot { display: flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-muted); padding: 0 4px; }
+    .dot { width: 6px; height: 6px; border-radius: 50%; background: #3fb950; box-shadow: 0 0 6px #3fb950; animation: pulse 2.5s infinite; }
+    @keyframes pulse { 0%,100%{opacity:1;transform:scale(1)} 50%{opacity:0.5;transform:scale(0.85)} }
+
+    /* ── Chat ── */
+    #chat {
+      flex: 1; overflow-y: auto; padding: 28px 28px 16px;
+      scroll-behavior: smooth; display: flex; flex-direction: column; gap: 0;
+    }
+    #chat::-webkit-scrollbar { width: 3px; }
+    #chat::-webkit-scrollbar-track { background: transparent; }
+    #chat::-webkit-scrollbar-thumb { background: var(--border); border-radius: 4px; }
+    #chat::-webkit-scrollbar-thumb:hover { background: var(--gold-dim); }
+
+    /* ── Messages ── */
+    .msg-row { 
+      display: flex; gap: 12px; align-items: flex-start;
+      animation: msgIn 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+      margin-bottom: 20px;
+    }
+    .msg-row.user { flex-direction: row-reverse; }
+    @keyframes msgIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+    .avatar {
+      width: 32px; height: 32px; border-radius: 50%; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; font-size: 14px;
+      margin-top: 2px;
+    }
+    .avatar.bot  { 
+      background: radial-gradient(circle at 30% 30%, var(--gold-glow), var(--surface));
+      border: 1px solid rgba(201,160,76,0.25);
+      box-shadow: 0 2px 12px var(--gold-dim);
+      color: var(--gold); font-size: 15px;
+    }
+    .avatar.user-av { 
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text-muted); font-size: 13px;
+    }
+
+    .bubble-wrap { display: flex; flex-direction: column; max-width: 74%; }
+    .msg-row.user .bubble-wrap { align-items: flex-end; }
+
+    .bubble {
+      padding: 13px 17px; border-radius: 16px;
+      font-size: 14px; line-height: 1.8; word-break: break-word;
+      font-weight: 300; position: relative;
+    }
+    .bubble.bot  {
+      background: var(--bot-bg);
+      border: 1px solid var(--border);
+      border-bottom-left-radius: 5px;
+      box-shadow: 0 2px 16px rgba(0,0,0,0.2), var(--inset);
+    }
+    .bubble.user {
+      background: linear-gradient(135deg, var(--user-bg), var(--surface3));
+      border: 1px solid var(--border);
+      border-bottom-right-radius: 5px;
+    }
+    .bubble ul { padding-left: 18px; margin: 6px 0; }
+    .bubble li { margin: 4px 0; }
+    .bubble p  { margin: 4px 0; }
+    .bubble strong { color: var(--gold); font-weight: 500; }
+    .bubble h1,.bubble h2,.bubble h3 { 
+      font-family: 'Cormorant Garamond', serif; font-weight: 400;
+      margin: 10px 0 5px; color: var(--text); font-size: 1.15em;
+    }
+    .bubble code { 
+      background: var(--surface2); padding: 1px 5px; border-radius: 4px;
+      font-size: 12px; font-family: monospace;
+    }
+
+    .file-preview { margin-top: 8px; border-radius: 10px; overflow: hidden; max-width: 200px; }
+    .file-preview img { width: 100%; display: block; border-radius: 10px; }
+    .file-doc { 
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; padding: 8px 12px; font-size: 12px;
+      color: var(--text-muted); display: flex; align-items: center; gap: 8px; margin-top: 6px;
+    }
+
+    .msg-footer { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; }
+    .msg-time { font-size: 10px; color: var(--text-muted); letter-spacing: 0.3px; }
+
+    .msg-actions { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; }
+    .act-btn {
+      background: transparent; border: 1px solid var(--border); color: var(--text-muted);
+      font-size: 11px; padding: 3px 10px; border-radius: 20px; cursor: pointer;
+      font-family: 'Outfit', sans-serif; transition: all 0.18s; letter-spacing: 0.2px;
+    }
+    .act-btn:hover { border-color: var(--border-hover); color: var(--gold); background: var(--gold-dim); }
+
+    .rate-row { display: flex; align-items: center; gap: 4px; }
+    .rate-sep { width: 1px; height: 14px; background: var(--border); margin: 0 2px; }
+    .rate-label { font-size: 10.5px; color: var(--text-muted); }
+    .rate-btn { 
+      background: transparent; border: 1px solid var(--border); cursor: pointer;
+      font-size: 12px; padding: 2px 7px; border-radius: 20px; transition: all 0.15s;
+      color: var(--text-muted);
+    }
+    .rate-btn:hover { background: var(--gold-dim); border-color: var(--border-hover); }
+
+    .quick-row { 
+      display: flex; gap: 7px; flex-wrap: wrap; padding-left: 44px;
+      margin-bottom: 18px; animation: msgIn 0.35s ease;
+    }
+    .qr-btn {
+      background: var(--surface2); border: 1px solid var(--border); color: var(--text-mid);
+      font-size: 12px; padding: 6px 14px; border-radius: 22px; cursor: pointer;
+      font-family: 'Outfit', sans-serif; transition: all 0.2s; font-weight: 400;
+    }
+    .qr-btn:hover { 
+      border-color: var(--border-hover); color: var(--gold);
+      background: var(--gold-dim); transform: translateY(-1px);
+    }
+
+    /* ── Typing ── */
+    .typing-row { display: flex; gap: 12px; align-items: flex-start; margin-bottom: 20px; animation: msgIn 0.28s ease; }
+    .typing-bubble { 
+      background: var(--bot-bg); border: 1px solid var(--border);
+      border-radius: 16px; border-bottom-left-radius: 5px;
+      padding: 14px 18px; display: flex; gap: 5px; align-items: center;
+    }
+    .typing-bubble span { 
+      width: 5px; height: 5px; border-radius: 50%; background: var(--text-muted);
+      animation: typingBlink 1.4s infinite;
+    }
+    .typing-bubble span:nth-child(2) { animation-delay: 0.2s; }
+    .typing-bubble span:nth-child(3) { animation-delay: 0.4s; }
+    @keyframes typingBlink { 0%,60%,100%{opacity:0.2;transform:scale(0.8)} 30%{opacity:1;transform:scale(1)} }
+
+    /* ── Day divider ── */
+    .day-divider { 
+      text-align: center; font-size: 10.5px; color: var(--text-muted);
+      margin: 4px 0 20px; display: flex; align-items: center; gap: 12px;
+      letter-spacing: 0.8px; text-transform: uppercase; font-weight: 400;
+    }
+    .day-divider::before, .day-divider::after { 
+      content:''; flex:1; height:1px;
+      background: linear-gradient(to right, transparent, var(--border));
+    }
+    .day-divider::after { background: linear-gradient(to left, transparent, var(--border)); }
+
+    /* ── Input bar ── */
+    .input-bar {
+      padding: 10px 20px 16px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0; background: var(--bg2);
+    }
+
+    /* quick chips row */
+    .quick-chips {
+      display: flex; gap: 7px; flex-wrap: nowrap; overflow-x: auto;
+      padding: 0 2px 10px; scrollbar-width: none;
+    }
+    .quick-chips::-webkit-scrollbar { display: none; }
+    .chip-topic {
+      background: var(--gold-dim); border: 1px solid rgba(201,160,76,0.18);
+      color: var(--gold); font-size: 11.5px; padding: 5px 13px;
+      border-radius: 20px; cursor: pointer; font-family: 'Outfit', sans-serif;
+      white-space: nowrap; transition: all 0.18s; flex-shrink: 0;
+    }
+    .chip-topic:hover { background: rgba(201,160,76,0.18); border-color: rgba(201,160,76,0.35); transform: translateY(-1px); }
+    .chip-topic.dim {
+      background: var(--surface2); border-color: var(--border);
+      color: var(--text-muted);
+    }
+    .chip-topic.dim:hover { border-color: var(--border-hover); color: var(--gold); background: var(--gold-dim); }
+
+    /* file strip */
+    #fileStrip { display: none; padding: 6px 0 8px; gap: 8px; flex-wrap: wrap; }
+    .file-chip {
+      display: flex; align-items: center; gap: 6px;
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 9px; padding: 5px 10px; font-size: 12px; color: var(--text-muted);
+      animation: chipIn 0.2s ease;
+    }
+    @keyframes chipIn { from{opacity:0;transform:scale(0.9)} to{opacity:1;transform:scale(1)} }
+    .file-chip img { width: 30px; height: 30px; border-radius: 5px; object-fit: cover; }
+    .chip-remove {
+      background: none; border: none; cursor: pointer; color: var(--text-muted);
+      font-size: 13px; line-height: 1; padding: 1px 3px; border-radius: 4px; transition: color 0.15s;
+    }
+    .chip-remove:hover { color: #ef4444; }
+
+    /* main input card */
+    .input-card {
+      background: var(--surface);
+      border: 1px solid rgba(201,160,76,0.22);
+      border-radius: 16px; overflow: hidden;
+      box-shadow: 0 0 0 4px var(--gold-dim);
+      transition: border-color 0.25s, box-shadow 0.25s;
+    }
+    .input-card:focus-within {
+      border-color: rgba(201,160,76,0.4);
+      box-shadow: 0 0 0 4px rgba(201,160,76,0.08);
+    }
+
+    /* top row: avatar + text */
+    .input-top {
+      display: flex; align-items: center; gap: 10px;
+      padding: 13px 16px 10px;
+    }
+    .input-avatar {
+      width: 26px; height: 26px; border-radius: 50%; flex-shrink: 0;
+      background: var(--gold-dim); border: 1px solid rgba(201,160,76,0.22);
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; color: var(--gold);
+    }
+    #textInput {
+      flex: 1; background: transparent; border: none; outline: none;
+      font-size: 14px; color: var(--text); font-family: 'Outfit', sans-serif;
+      font-weight: 300; line-height: 1.5; caret-color: var(--gold);
+    }
+    #textInput::placeholder { color: var(--text-muted); }
+
+    /* bottom toolbar */
+    .input-toolbar {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 7px 10px 10px;
+      border-top: 1px solid var(--border);
+    }
+    .toolbar-left { display: flex; align-items: center; gap: 2px; }
+    .toolbar-right { display: flex; align-items: center; gap: 8px; }
+
+    .icon-btn {
+      background: transparent; border: none; cursor: pointer; color: var(--text-muted);
+      font-size: 15px; padding: 6px 8px; border-radius: 8px; line-height: 1; transition: all 0.18s;
+    }
+    .icon-btn:hover { color: var(--gold); background: var(--gold-dim); }
+    .icon-btn.active { color: #ef4444; }
+    .toolbar-sep { width: 1px; height: 16px; background: var(--border); margin: 0 6px; }
+    .lang-hint { font-size: 11px; color: var(--text-muted); letter-spacing: 0.2px; }
+    .send-hint { font-size: 11px; color: var(--text-muted); letter-spacing: 0.3px; }
+
+    #sendBtn {
+      background: linear-gradient(135deg, var(--gold), #b88a36);
+      color: #0a090d; border: none; border-radius: 10px;
+      width: 34px; height: 34px; cursor: pointer; font-size: 14px;
+      display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+      transition: all 0.2s;
+      box-shadow: 0 4px 14px rgba(201,160,76,0.28);
+    }
+    #sendBtn:hover  { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(201,160,76,0.4); }
+    #sendBtn:active { transform: scale(0.95); }
+
+    #fileInput { display: none; }
+
+    /* ── Nav tabs ── */
+    .nav-tabs {
+      display: flex; gap: 0;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg2); flex-shrink: 0;
+      padding: 0 20px;
+    }
+    .nav-tab {
+      padding: 10px 18px; font-size: 13px; font-family: 'Outfit', sans-serif;
+      font-weight: 400; color: var(--text-muted); cursor: pointer;
+      border: none; background: transparent;
+      border-bottom: 2px solid transparent; margin-bottom: -1px;
+      transition: all 0.18s; display: flex; align-items: center; gap: 6px;
+      letter-spacing: 0.2px;
+    }
+    .nav-tab:hover { color: var(--text-mid); }
+    .nav-tab.active { color: var(--gold); border-bottom-color: var(--gold); }
+    .nav-badge {
+      background: rgba(201,160,76,0.15); color: var(--gold);
+      font-size: 10px; padding: 1px 6px; border-radius: 10px; font-weight: 500;
+    }
+
+    /* ── Complaint Panel ── */
+    #complaintPanel {
+      display: none; flex: 1; overflow-y: auto;
+      padding: 24px 28px; flex-direction: column; gap: 18px;
+    }
+    #complaintPanel.active { display: flex; }
+
+    .complaint-header {
+      background: linear-gradient(135deg, rgba(201,160,76,0.08), rgba(201,160,76,0.03));
+      border: 1px solid rgba(201,160,76,0.18); border-radius: 14px;
+      padding: 18px 20px; display: flex; align-items: center; gap: 14px; flex-shrink: 0;
+    }
+    .complaint-header-icon { font-size: 28px; }
+    .complaint-header h2 {
+      font-family: 'Cormorant Garamond', serif; font-size: 20px; font-weight: 400;
+      color: var(--text); margin-bottom: 3px;
+    }
+    .complaint-header p { font-size: 12.5px; color: var(--text-mid); font-weight: 300; line-height: 1.5; }
+
+    .complaint-form { display: flex; flex-direction: column; gap: 14px; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .form-row.full { grid-template-columns: 1fr; }
+
+    .field-group { display: flex; flex-direction: column; gap: 5px; }
+    .field-label {
+      font-size: 11.5px; color: var(--text-mid); font-weight: 500;
+      letter-spacing: 0.4px; text-transform: uppercase;
+    }
+    .field-required { color: var(--gold); }
+
+    .field-input, .field-select, .field-textarea {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 10px; padding: 10px 13px;
+      font-size: 13.5px; color: var(--text); font-family: 'Outfit', sans-serif;
+      font-weight: 300; outline: none; width: 100%;
+      transition: border-color 0.2s, box-shadow 0.2s;
+    }
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      border-color: rgba(201,160,76,0.35);
+      box-shadow: 0 0 0 3px rgba(201,160,76,0.07);
+    }
+    .field-input::placeholder, .field-textarea::placeholder { color: var(--text-muted); }
+    .field-select { cursor: pointer; }
+    .field-select option { background: var(--surface2); }
+    .field-textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+
+    .evidence-zone {
+      border: 1.5px dashed rgba(201,160,76,0.25); border-radius: 12px;
+      padding: 20px; text-align: center; cursor: pointer;
+      transition: all 0.2s; background: var(--surface); position: relative;
+    }
+    .evidence-zone:hover, .evidence-zone.drag-over {
+      border-color: rgba(201,160,76,0.5); background: var(--gold-dim);
+    }
+    .evidence-zone .ev-file-input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+    .evidence-zone-icon { font-size: 24px; margin-bottom: 6px; }
+    .evidence-zone p { font-size: 13px; color: var(--text-mid); font-weight: 300; }
+    .evidence-zone span { font-size: 11.5px; color: var(--text-muted); }
+
+    .evidence-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+    .evidence-thumb {
+      position: relative; width: 72px; height: 72px; border-radius: 8px;
+      border: 1px solid var(--border); overflow: hidden; flex-shrink: 0;
+    }
+    .evidence-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .evidence-thumb .ev-doc {
+      width: 100%; height: 100%; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+      background: var(--surface2); font-size: 20px;
+    }
+    .evidence-thumb .ev-doc span { font-size: 9px; color: var(--text-muted); }
+    .evidence-remove {
+      position: absolute; top: 3px; right: 3px; width: 18px; height: 18px;
+      background: rgba(0,0,0,0.75); border: none; border-radius: 50%;
+      color: #fff; font-size: 10px; cursor: pointer; display: flex;
+      align-items: center; justify-content: center;
+    }
+    .evidence-remove:hover { background: #ef4444; }
+
+    .complaint-types { display: flex; flex-wrap: wrap; gap: 7px; }
+    .ctype-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text-muted); font-size: 12px; padding: 6px 14px;
+      border-radius: 20px; cursor: pointer; font-family: 'Outfit', sans-serif; transition: all 0.18s;
+    }
+    .ctype-btn:hover, .ctype-btn.selected {
+      background: var(--gold-dim); border-color: rgba(201,160,76,0.35); color: var(--gold);
+    }
+
+    .complaint-actions { display: flex; gap: 10px; margin-top: 4px; }
+    .btn-primary {
+      flex: 1; padding: 13px;
+      background: linear-gradient(135deg, var(--gold), #b88a36);
+      color: #0a090d; border: none; border-radius: 11px;
+      font-size: 14px; font-weight: 600; cursor: pointer; font-family: 'Outfit', sans-serif;
+      letter-spacing: 0.3px; transition: all 0.2s;
+      box-shadow: 0 4px 16px rgba(201,160,76,0.28);
+    }
+    .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 6px 22px rgba(201,160,76,0.4); }
+    .btn-secondary {
+      padding: 13px 20px; background: transparent;
+      border: 1px solid var(--border); color: var(--text-muted); border-radius: 11px;
+      font-size: 14px; cursor: pointer; font-family: 'Outfit', sans-serif; transition: all 0.18s;
+    }
+    .btn-secondary:hover { border-color: var(--border-hover); color: var(--text); }
+
+    .complaint-success {
+      display: none; text-align: center; padding: 40px 20px;
+      flex-direction: column; align-items: center; gap: 12px;
+    }
+    .complaint-success.show { display: flex; }
+    .success-icon { font-size: 48px; margin-bottom: 4px; }
+    .complaint-success h3 {
+      font-family: 'Cormorant Garamond', serif; font-size: 24px; font-weight: 400; color: var(--text);
+    }
+    .complaint-success p { font-size: 13.5px; color: var(--text-mid); font-weight: 300; max-width: 360px; line-height: 1.7; }
+    .complaint-id {
+      background: var(--gold-dim); border: 1px solid rgba(201,160,76,0.2);
+      border-radius: 10px; padding: 10px 20px; font-size: 13px;
+      color: var(--gold); font-weight: 500; letter-spacing: 0.5px;
+    }
+
+    .section-divider {
+      font-size: 11px; color: var(--text-muted); letter-spacing: 0.8px;
+      text-transform: uppercase; display: flex; align-items: center; gap: 10px; margin: 2px 0;
+    }
+    .section-divider::before, .section-divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
+
+    /* ── History sidebar ── */
+    #historySidebar {
+      position: fixed; top: 0; left: 0; bottom: 0; width: 290px;
+      background: var(--modal-bg); border-right: 1px solid var(--border);
+      z-index: 500; transform: translateX(-100%);
+      transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1);
+      padding: 0; display: flex; flex-direction: column;
+    }
+    #historySidebar.open { transform: translateX(0); }
+    .sidebar-header { 
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 20px 20px 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sidebar-header h3 { 
+      font-family: 'Cormorant Garamond', serif;
+      font-size: 18px; font-weight: 400; color: var(--text); letter-spacing: 0.3px;
+    }
+    .sidebar-close { 
+      background: var(--surface2); border: 1px solid var(--border); cursor: pointer;
+      color: var(--text-muted); font-size: 14px; width: 28px; height: 28px;
+      border-radius: 7px; display: flex; align-items: center; justify-content: center;
+      transition: all 0.15s;
+    }
+    .sidebar-close:hover { color: var(--text); border-color: var(--border-hover); }
+    .sidebar-body { flex: 1; overflow-y: auto; }
+    .history-item {
+      padding: 12px 20px; cursor: pointer;
+      border-bottom: 1px solid var(--border);
+      transition: background 0.15s;
+    }
+    .history-item:hover { background: var(--surface2); }
+    .history-item .hi-title { font-size: 13px; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 400; }
+    .history-item .hi-date  { font-size: 10.5px; color: var(--text-muted); margin-top: 3px; letter-spacing: 0.2px; }
+    .history-empty { text-align: center; color: var(--text-muted); font-size: 13px; padding: 32px 20px; }
+    .sidebar-footer { padding: 14px 20px; border-top: 1px solid var(--border); }
+    .clear-btn {
+      width: 100%; padding: 9px; background: transparent;
+      border: 1px solid rgba(239,68,68,0.3); color: #ef4444; border-radius: 9px;
+      font-size: 13px; cursor: pointer; font-family: 'Outfit', sans-serif;
+      transition: all 0.18s;
+    }
+    .clear-btn:hover { background: rgba(239,68,68,0.06); border-color: rgba(239,68,68,0.5); }
+    #sidebarOverlay {
+      display: none; position: fixed; inset: 0; background: var(--overlay);
+      z-index: 499; backdrop-filter: blur(4px);
+    }
+    #sidebarOverlay.open { display: block; }
+
+    /* ── Welcome state ── */
+    .welcome-suggestions {
+      display: flex; flex-direction: column; gap: 8px;
+      padding: 0 0 0 44px; margin-top: 4px; margin-bottom: 20px;
+      animation: msgIn 0.4s ease;
+    }
+    .welcome-suggestions p { 
+      font-size: 11px; color: var(--text-muted); 
+      letter-spacing: 0.7px; text-transform: uppercase; margin-bottom: 4px;
+    }
+    .suggestion-grid { display: flex; flex-wrap: wrap; gap: 7px; }
+    .sug-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text-mid); font-size: 12.5px; padding: 8px 14px;
+      border-radius: 10px; cursor: pointer; font-family: 'Outfit', sans-serif;
+      transition: all 0.2s; font-weight: 300; text-align: left; line-height: 1.4;
+    }
+    .sug-btn:hover { 
+      border-color: var(--border-hover); color: var(--gold); 
+      background: var(--gold-dim); transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body>
+
+<!-- Disclaimer Modal -->
+<div id="disclaimer">
+  <div class="modal-box">
+    <span class="modal-icon">⚖️</span>
+    <h2>Before you begin</h2>
+    <p>Nyaya is an AI-powered legal information assistant for Indian law.</p>
+    <ul>
+      <li>This is <strong>not a substitute</strong> for professional legal advice</li>
+      <li>Information is for <strong>general awareness</strong> only</li>
+      <li>Always consult a qualified lawyer for your specific situation</li>
+      <li>Conversations are stored locally on your device</li>
+    </ul>
+    <button class="modal-accept" onclick="acceptDisclaimer()">I understand &nbsp;→</button>
+  </div>
+</div>
+
+<!-- Sidebar Overlay -->
+<div id="sidebarOverlay" onclick="closeSidebar()"></div>
+
+<!-- History Sidebar -->
+<div id="historySidebar">
+  <div class="sidebar-header">
+    <h3>History</h3>
+    <button class="sidebar-close" onclick="closeSidebar()">✕</button>
+  </div>
+  <div class="sidebar-body" id="historyList"></div>
+  <div class="sidebar-footer">
+    <button class="clear-btn" onclick="clearHistory()">🗑 &nbsp;Clear all history</button>
+  </div>
+</div>
+
+<div class="shell">
+  <!-- Header -->
+  <header>
+    <div class="logo">⚖️</div>
+    <div class="header-text">
+      <h1>Nyaya</h1>
+      <p>Indian Legal Assistant</p>
+    </div>
+    <div class="header-right">
+      <div class="status-dot"><div class="dot"></div><span>Online</span></div>
+      <select id="langSelect" title="Response language">
+        <option value="English">🇬🇧 English</option>
+        <option value="Hindi">🇮🇳 हिंदी</option>
+        <option value="Telugu">తెలుగు</option>
+        <option value="Tamil">தமிழ்</option>
+        <option value="Kannada">ಕನ್ನಡ</option>
+        <option value="Bengali">বাংলা</option>
+      </select>
+      <button class="hdr-btn" onclick="toggleTheme()" title="Toggle theme" id="themeBtn">☀️</button>
+      <button class="hdr-btn" onclick="copyFullChat()" title="Copy conversation">📄</button>
+      <button class="hdr-btn" onclick="openSidebar()" title="Chat history">🕐</button>
+    </div>
+  </header>
+
+  <!-- Nav Tabs -->
+  <nav class="nav-tabs">
+    <button class="nav-tab active" id="tab-chat" onclick="switchTab('chat')">💬 Legal Assistant</button>
+    <button class="nav-tab" id="tab-complaint" onclick="switchTab('complaint')">📝 File Complaint <span class="nav-badge">New</span></button>
+  </nav>
+
+  <!-- Chat area -->
+  <div id="chat"></div>
+
+  <!-- Complaint Panel -->
+  <div id="complaintPanel">
+
+    <!-- Success Screen (hidden by default) -->
+    <div class="complaint-success" id="complaintSuccess">
+      <div class="success-icon">✅</div>
+      <h3>Complaint Drafted Successfully</h3>
+      <p>Your complaint has been prepared. Download the PDF and submit it at your nearest police station, or share it via email.</p>
+      <div class="complaint-id" id="complaintIdDisplay">REF: NYA-XXXXXXXX</div>
+      <div class="complaint-actions" style="width:100%;max-width:400px;">
+        <button class="btn-primary" id="downloadPdfBtn" onclick="downloadComplaintPDF()">⬇ Download PDF</button>
+        <button class="btn-secondary" onclick="resetComplaint()">✏ New Complaint</button>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div id="complaintFormWrap">
+      <div class="complaint-header">
+        <div class="complaint-header-icon">🚨</div>
+        <div>
+          <h2>File a Police Complaint</h2>
+          <p>Fill in the details below. A formatted complaint letter will be generated — download and submit it at your nearest police station.</p>
+        </div>
+      </div>
+
+      <div class="complaint-form">
+
+        <div class="section-divider">Personal Information</div>
+
+        <div class="form-row">
+          <div class="field-group">
+            <label class="field-label">Full Name <span class="field-required">*</span></label>
+            <input type="text" class="field-input" id="c_name" placeholder="e.g. Rajesh Kumar">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Phone Number <span class="field-required">*</span></label>
+            <input type="tel" class="field-input" id="c_phone" placeholder="e.g. 9876543210">
+          </div>
+        </div>
+
+        <div class="form-row">
+          <div class="field-group">
+            <label class="field-label">Email Address</label>
+            <input type="email" class="field-input" id="c_email" placeholder="optional">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Aadhaar / ID Number</label>
+            <input type="text" class="field-input" id="c_aadhaar" placeholder="optional">
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="field-group">
+            <label class="field-label">Your Address <span class="field-required">*</span></label>
+            <input type="text" class="field-input" id="c_address" placeholder="House no., Street, City, State, PIN">
+          </div>
+        </div>
+
+        <div class="section-divider">Incident Details</div>
+
+        <div class="field-group">
+          <label class="field-label">Type of Complaint <span class="field-required">*</span></label>
+          <div class="complaint-types" id="complaintTypes">
+            <button class="ctype-btn" onclick="selectType(this,'Theft')">🔓 Theft</button>
+            <button class="ctype-btn" onclick="selectType(this,'Assault')">👊 Assault</button>
+            <button class="ctype-btn" onclick="selectType(this,'Harassment')">😤 Harassment</button>
+            <button class="ctype-btn" onclick="selectType(this,'Fraud / Cheating')">💸 Fraud</button>
+            <button class="ctype-btn" onclick="selectType(this,'Cybercrime')">💻 Cybercrime</button>
+            <button class="ctype-btn" onclick="selectType(this,'Domestic Violence')">🏠 Domestic Violence</button>
+            <button class="ctype-btn" onclick="selectType(this,'Missing Person')">🔍 Missing Person</button>
+            <button class="ctype-btn" onclick="selectType(this,'Property Dispute')">🏛 Property Dispute</button>
+            <button class="ctype-btn" onclick="selectType(this,'Other')">📌 Other</button>
+          </div>
+          <input type="hidden" id="c_type" value="">
+        </div>
+
+        <div class="form-row">
+          <div class="field-group">
+            <label class="field-label">Date of Incident <span class="field-required">*</span></label>
+            <input type="date" class="field-input" id="c_date">
+          </div>
+          <div class="field-group">
+            <label class="field-label">Time of Incident</label>
+            <input type="time" class="field-input" id="c_time">
+          </div>
+        </div>
+
+        <div class="form-row full">
+          <div class="field-group">
+            <label class="field-label">Location of Incident <span class="field-required">*</span></label>
+            <input type="text" class="field-input" id="c_location" placeholder="Where did it happen?">
+          </div>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Accused Person(s) Details</label>
+          <input type="text" class="field-input" id="c_accused" placeholder="Name, description, or 'Unknown' if not known">
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Full Description of Incident <span class="field-required">*</span></label>
+          <textarea class="field-textarea" id="c_description" placeholder="Describe what happened in detail — what, who, when, where, and how…" style="min-height:110px;"></textarea>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Witnesses (if any)</label>
+          <input type="text" class="field-input" id="c_witnesses" placeholder="Names and contact details of witnesses">
+        </div>
+
+        <div class="section-divider">Evidence / Attachments</div>
+
+        <div class="evidence-zone" id="evidenceZone">
+          <input type="file" class="ev-file-input" id="evidenceInput" accept="image/*,.pdf,.doc,.docx,.txt" multiple onchange="handleEvidence(this.files)">
+          <div class="evidence-zone-icon">📎</div>
+          <p>Drag & drop photos, screenshots, documents</p>
+          <span>JPG, PNG, PDF, DOC — up to 10 files</span>
+        </div>
+        <div class="evidence-grid" id="evidenceGrid"></div>
+
+        <div class="form-row full">
+          <div class="field-group">
+            <label class="field-label">Nearest Police Station</label>
+            <input type="text" class="field-input" id="c_station" placeholder="Name and address of the police station">
+          </div>
+        </div>
+
+        <div class="complaint-actions">
+          <button class="btn-secondary" onclick="resetComplaint()">🗑 Clear</button>
+          <button class="btn-primary" onclick="submitComplaint()">📄 Generate Complaint PDF</button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- Input -->
+  <div class="input-bar">
+    <!-- Quick topic chips -->
+    <div class="quick-chips">
+      <button class="chip-topic" onclick="sendQuick('What are my rights if arrested?')">⚖ Rights</button>
+      <button class="chip-topic dim" onclick="sendQuick('How do I file an FIR?')">📋 File FIR</button>
+      <button class="chip-topic dim" onclick="sendQuick('Explain Section 498A IPC')">📜 IPC Section</button>
+      <button class="chip-topic dim" onclick="sendQuick('How to file an RTI application?')">🏛 RTI</button>
+      <button class="chip-topic dim" onclick="sendQuick('Consumer rights under Consumer Protection Act')">🛡 Consumer Rights</button>
+      <button class="chip-topic dim" onclick="sendQuick('What is bail and how to get it?')">⚓ Bail</button>
+    </div>
+
+    <!-- File strip -->
+    <div id="fileStrip"></div>
+
+    <!-- Main input card -->
+    <div class="input-card">
+      <!-- Top: avatar + text field -->
+      <div class="input-top">
+        <div class="input-avatar">⚖</div>
+        <input type="text" id="textInput" placeholder="Ask about any Indian law, section, or procedure…" autocomplete="off">
+      </div>
+      <!-- Bottom: toolbar -->
+      <div class="input-toolbar">
+        <div class="toolbar-left">
+          <button class="icon-btn" id="attachBtn" title="Attach file or image" onclick="$('#fileInput').click()">📎</button>
+          <button class="icon-btn" id="voiceBtn" title="Voice input">🎤</button>
+          <div class="toolbar-sep"></div>
+          <span class="lang-hint">Hindi · Tamil · Telugu +3</span>
+        </div>
+        <div class="toolbar-right">
+          <span class="send-hint">Enter to send</span>
+          <button id="sendBtn" title="Send">➤</button>
+        </div>
+      </div>
+    </div>
+
+    <input type="file" id="fileInput" accept="image/*,.pdf,.doc,.docx,.txt" multiple>
+  </div>
+</div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let selectedFiles = [];
+let speaking = false, utter = null;
+let recognition = null;
+const STORAGE_KEY = 'nyaya_history';
+
+const GREETINGS = [
+  "Namaste 🙏 I'm <strong>Nyaya</strong>, your Indian legal assistant. Ask me about any law, section, or legal procedure.",
+  "Hello! ⚖️ I can help you understand Indian laws, legal rights, and court procedures. What's on your mind?",
+  "Welcome! I'm here to simplify Indian law for you. Ask me anything about legal matters.",
+];
+
+const SUGGESTIONS = [
+  "What are my rights if arrested?",
+  "Explain Section 498A IPC",
+  "How do I file an RTI application?",
+  "What is the process for divorce in India?",
+  "Consumer rights under Consumer Protection Act",
+  "How to register an FIR?"
+];
+
+// ── Disclaimer ─────────────────────────────────────────────────────────────
+function acceptDisclaimer() {
+  localStorage.setItem('nyaya_accepted', '1');
+  const el = document.getElementById('disclaimer');
+  el.style.opacity = '0'; el.style.transition = 'opacity 0.3s';
+  setTimeout(() => el.style.display = 'none', 300);
+}
+window.addEventListener('DOMContentLoaded', () => {
+  if (localStorage.getItem('nyaya_accepted')) {
+    document.getElementById('disclaimer').style.display = 'none';
+  }
+  initGreeting();
+  loadHistorySidebar();
+  applyTheme();
+});
+
+// ── Theme ──────────────────────────────────────────────────────────────────
+function applyTheme() {
+  const t = localStorage.getItem('nyaya_theme') || 'dark';
+  document.documentElement.setAttribute('data-theme', t);
+  document.getElementById('themeBtn').textContent = t === 'dark' ? '☀️' : '🌙';
+}
+function toggleTheme() {
+  const curr = document.documentElement.getAttribute('data-theme');
+  const next = curr === 'dark' ? 'light' : 'dark';
+  localStorage.setItem('nyaya_theme', next);
+  applyTheme();
+}
+
+// ── Helpers ────────────────────────────────────────────────────────────────
+function ts() { return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }); }
+function dateLabel(d) { return new Date(d).toLocaleDateString([], { weekday:'long', month:'short', day:'numeric' }); }
+function escapeHtml(t) {
+  return String(t).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#039;'}[m]));
+}
+function scrollBottom() { const c = document.getElementById('chat'); c.scrollTop = c.scrollHeight; }
+function append(html) { $('#chat').append($.parseHTML(html)); scrollBottom(); }
+
+// ── Session storage ─────────────────────────────────────────────────────────
+function getHistory() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { return []; } }
+function saveHistory(h) { localStorage.setItem(STORAGE_KEY, JSON.stringify(h)); }
+function addToHistory(question, answer) {
+  const h = getHistory();
+  h.push({ question, answer, time: Date.now() });
+  if (h.length > 100) h.shift();
+  saveHistory(h);
+  loadHistorySidebar();
+}
+
+// ── History Sidebar ─────────────────────────────────────────────────────────
+function openSidebar() {
+  document.getElementById('historySidebar').classList.add('open');
+  document.getElementById('sidebarOverlay').classList.add('open');
+  loadHistorySidebar();
+}
+function closeSidebar() {
+  document.getElementById('historySidebar').classList.remove('open');
+  document.getElementById('sidebarOverlay').classList.remove('open');
+}
+function loadHistorySidebar() {
+  const h = getHistory();
+  const el = document.getElementById('historyList');
+  if (!h.length) { el.innerHTML = '<div class="history-empty">No history yet</div>'; return; }
+  el.innerHTML = [...h].reverse().map((item, i) => `
+    <div class="history-item" onclick="loadHistoryItem(${h.length-1-i})">
+      <div class="hi-title">${escapeHtml(item.question)}</div>
+      <div class="hi-date">${dateLabel(item.time)} · ${new Date(item.time).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</div>
+    </div>`).join('');
+}
+function loadHistoryItem(idx) {
+  const item = getHistory()[idx];
+  if (!item) return;
+  closeSidebar();
+  $('#chat').empty();
+  append(dayDivider(item.time));
+  append(userRow(item.question));
+  append(botRow(item.answer));
+  scrollBottom();
+}
+function clearHistory() {
+  if (!confirm('Clear all chat history?')) return;
+  localStorage.removeItem(STORAGE_KEY);
+  loadHistorySidebar();
+}
+
+function copyFullChat() {
+  const text = [...document.querySelectorAll('.bubble')].map(b => b.innerText).join('\n\n---\n\n');
+  navigator.clipboard.writeText(text).then(() => alert('Conversation copied to clipboard!'));
+}
+
+// ── Message builders ────────────────────────────────────────────────────────
+function dayDivider(time) {
+  return `<div class="day-divider">${dateLabel(time || Date.now())}</div>`;
+}
+function botRow(html, id) {
+  const uid = id || `msg-${Date.now()}`;
+  return `
+    <div class="msg-row" id="row-${uid}">
+      <div class="avatar bot">⚖</div>
+      <div class="bubble-wrap">
+        <div class="bubble bot" id="${uid}">${html}</div>
+        <div class="msg-footer">
+          <span class="msg-time">${ts()}</span>
+          <div class="msg-actions">
+            <button class="act-btn" onclick="copyMsg('${uid}')">📋 Copy</button>
+            <button class="act-btn" onclick="speakMsg('${uid}', this)">🔊 Speak</button>
+            <div class="rate-row">
+              <div class="rate-sep"></div>
+              <span class="rate-label">Helpful?</span>
+              <button class="rate-btn" onclick="rate(this,'👍')">👍</button>
+              <button class="rate-btn" onclick="rate(this,'👎')">👎</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>`;
+}
+function userRow(text, fileHtml) {
+  return `
+    <div class="msg-row user">
+      <div class="avatar user-av">👤</div>
+      <div class="bubble-wrap">
+        <div class="bubble user">
+          ${text ? escapeHtml(text) : ''}
+          ${fileHtml || ''}
+        </div>
+        <div class="msg-footer"><span class="msg-time">${ts()}</span></div>
+      </div>
+    </div>`;
+}
+function quickReplies() {
+  return `<div class="quick-row" id="qr-row">
+    <button class="qr-btn" onclick="sendQuick('Can you elaborate?')">Elaborate</button>
+    <button class="qr-btn" onclick="sendQuick('Show related sections')">Related sections</button>
+    <button class="qr-btn" onclick="sendQuick('Summarize this')">Summarize</button>
+    <button class="qr-btn" onclick="sendQuick('What are my rights?')">My rights?</button>
+  </div>`;
+}
+
+// ── Greeting ────────────────────────────────────────────────────────────────
+let greetingShown = false;
+function initGreeting() {
+  if (greetingShown) return;
+  greetingShown = true;
+  append(dayDivider());
+  const msg = GREETINGS[Math.floor(Math.random() * GREETINGS.length)];
+  append(botRow(msg));
+  // Suggestion grid
+  const grid = SUGGESTIONS.map(s => `<button class="sug-btn" onclick="sendQuick('${s.replace(/'/g,"\\'")}')">📌 ${s}</button>`).join('');
+  append(`<div class="welcome-suggestions">
+    <p>Common questions</p>
+    <div class="suggestion-grid">${grid}</div>
+  </div>`);
+}
+
+// ── File handling ───────────────────────────────────────────────────────────
+$('#fileInput').on('change', function() {
+  Array.from(this.files).forEach(f => {
+    if (!selectedFiles.find(sf => sf.name === f.name)) selectedFiles.push(f);
+  });
+  renderFileStrip();
+  this.value = '';
+});
+
+function renderFileStrip() {
+  const strip = document.getElementById('fileStrip');
+  if (!selectedFiles.length) { strip.style.display = 'none'; return; }
+  strip.style.display = 'flex';
+  strip.innerHTML = selectedFiles.map((f, i) => {
+    const isImg = f.type.startsWith('image/');
+    return `<div class="file-chip" id="chip-${i}">
+      ${isImg ? `<img src="${URL.createObjectURL(f)}" alt="${f.name}">` : '📄'}
+      <span>${f.name.length > 20 ? f.name.slice(0,18)+'…' : f.name}</span>
+      <button class="chip-remove" onclick="removeFile(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+function removeFile(i) { selectedFiles.splice(i, 1); renderFileStrip(); }
+function buildFilePreviewHtml(file) {
+  if (file.type.startsWith('image/')) {
+    return `<div class="file-preview"><img src="${URL.createObjectURL(file)}" alt="${file.name}"></div>`;
+  }
+  return `<div class="file-doc">📄 <span>${escapeHtml(file.name)}</span></div>`;
+}
+
+// ── Send ─────────────────────────────────────────────────────────────────────
+$('#sendBtn').on('click', sendMsg);
+$('#textInput').on('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); sendMsg(); } });
+
+function sendMsg() {
+  const text = $('#textInput').val().trim();
+  const lang = document.getElementById('langSelect').value;
+  if (!text && !selectedFiles.length) return;
+  $('#textInput').val('');
+  $('#qr-row').remove();
+  $('.welcome-suggestions').remove();
+
+  const fileHtml = selectedFiles.map(buildFilePreviewHtml).join('');
+  const filesForSend = [...selectedFiles];
+  selectedFiles = []; renderFileStrip();
+
+  append(userRow(text, fileHtml));
+
+  const tid = `typing-${Date.now()}`;
+  append(`<div class="typing-row" id="${tid}">
+    <div class="avatar bot">⚖</div>
+    <div class="typing-bubble"><span></span><span></span><span></span></div>
+  </div>`);
+
+  const fd = new FormData();
+  fd.append('msg', text || 'Please analyse the attached file.');
+  fd.append('lang', lang);
+  filesForSend.forEach(f => fd.append('files', f));
+
+  $.ajax({
+    url: '/get', method: 'POST', data: fd,
+    processData: false, contentType: false,
+    success(data) {
+      $(`#${tid}`).remove();
+      append(botRow(data));
+      append(quickReplies());
+      addToHistory(text || '[File upload]', data);
+    },
+    error(xhr, status) {
+      $(`#${tid}`).remove();
+      append(botRow(`⚠️ Could not reach the server. Please try again. <em>(${status})</em>`));
+    }
+  });
+}
+function sendQuick(t) { $('#textInput').val(t); sendMsg(); }
+
+// ── Copy single message ─────────────────────────────────────────────────────
+function copyMsg(id) {
+  const el = document.getElementById(id);
+  navigator.clipboard.writeText(el.innerText).then(() => {
+    const btn = el.closest('.bubble-wrap').querySelector('.act-btn');
+    if (btn) { const orig = btn.textContent; btn.textContent = '✅ Copied'; setTimeout(() => btn.textContent = orig, 2000); }
+  });
+}
+
+// ── Speak ───────────────────────────────────────────────────────────────────
+function speakMsg(id, btn) {
+  const text = document.getElementById(id).innerText;
+  if (speaking) { speechSynthesis.cancel(); speaking = false; btn.textContent = '🔊 Speak'; return; }
+  if (utter) speechSynthesis.cancel();
+  utter = new SpeechSynthesisUtterance(text);
+  utter.onend = () => { speaking = false; btn.textContent = '🔊 Speak'; };
+  speechSynthesis.speak(utter);
+  speaking = true; btn.textContent = '⏹ Stop';
+}
+
+// ── Rate ────────────────────────────────────────────────────────────────────
+function rate(btn, val) {
+  btn.closest('.rate-row').innerHTML =
+    `<span style="color:var(--gold);font-size:11px;">${val==='👍'?'Thanks! 🙏':'We\'ll improve!'}</span>`;
+}
+
+// ── Voice ───────────────────────────────────────────────────────────────────
+const voiceBtn = document.getElementById('voiceBtn');
+if ('SpeechRecognition' in window || 'webkitSpeechRecognition' in window) {
+  recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  recognition.lang = 'en-IN';
+  recognition.onresult = e => { $('#textInput').val(e.results[0][0].transcript); voiceBtn.classList.remove('active'); };
+  recognition.onerror = () => voiceBtn.classList.remove('active');
+  recognition.onend   = () => voiceBtn.classList.remove('active');
+  voiceBtn.addEventListener('click', () => {
+    voiceBtn.classList.toggle('active');
+    voiceBtn.classList.contains('active') ? recognition.start() : recognition.stop();
+  });
+} else {
+  voiceBtn.style.display = 'none';
+}
+
+// ── Tab switching ────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  const chatEl      = document.getElementById('chat');
+  const inputBar    = document.querySelector('.input-bar');
+  const complaintEl = document.getElementById('complaintPanel');
+  document.getElementById('tab-chat').classList.toggle('active', tab === 'chat');
+  document.getElementById('tab-complaint').classList.toggle('active', tab === 'complaint');
+  if (tab === 'chat') {
+    chatEl.style.display = 'flex';
+    inputBar.style.display = 'block';
+    complaintEl.classList.remove('active');
+  } else {
+    chatEl.style.display = 'none';
+    inputBar.style.display = 'none';
+    complaintEl.classList.add('active');
+  }
+}
+
+// ── Complaint type selection ─────────────────────────────────────────────────
+function selectType(btn, type) {
+  document.querySelectorAll('.ctype-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('c_type').value = type;
+}
+
+// ── Evidence file handling ───────────────────────────────────────────────────
+let evidenceFiles = [];
+function handleEvidence(files) {
+  Array.from(files).forEach(f => {
+    if (evidenceFiles.length >= 10) return;
+    if (!evidenceFiles.find(ef => ef.name === f.name)) evidenceFiles.push(f);
+  });
+  renderEvidenceGrid();
+}
+function renderEvidenceGrid() {
+  const grid = document.getElementById('evidenceGrid');
+  grid.innerHTML = evidenceFiles.map((f, i) => {
+    const isImg = f.type.startsWith('image/');
+    return `<div class="evidence-thumb">
+      ${isImg
+        ? `<img src="${URL.createObjectURL(f)}" alt="${f.name}">`
+        : `<div class="ev-doc">📄<span>${f.name.split('.').pop().toUpperCase()}</span></div>`}
+      <button class="evidence-remove" onclick="removeEvidence(${i})">✕</button>
+    </div>`;
+  }).join('');
+}
+function removeEvidence(i) { evidenceFiles.splice(i, 1); renderEvidenceGrid(); }
+
+// Drag-and-drop on evidence zone
+const evZone = document.getElementById('evidenceZone');
+evZone.addEventListener('dragover', e => { e.preventDefault(); evZone.classList.add('drag-over'); });
+evZone.addEventListener('dragleave', () => evZone.classList.remove('drag-over'));
+evZone.addEventListener('drop', e => {
+  e.preventDefault(); evZone.classList.remove('drag-over');
+  handleEvidence(e.dataTransfer.files);
+});
+
+// ── Validate & generate complaint ────────────────────────────────────────────
+function submitComplaint() {
+  const name    = document.getElementById('c_name').value.trim();
+  const phone   = document.getElementById('c_phone').value.trim();
+  const address = document.getElementById('c_address').value.trim();
+  const type    = document.getElementById('c_type').value;
+  const date    = document.getElementById('c_date').value;
+  const location= document.getElementById('c_location').value.trim();
+  const desc    = document.getElementById('c_description').value.trim();
+
+  if (!name || !phone || !address || !type || !date || !location || !desc) {
+    alert('Please fill in all required fields (marked with ★).');
+    return;
+  }
+
+  // Generate reference ID
+  const refId = 'NYA-' + Date.now().toString(36).toUpperCase().slice(-8);
+  document.getElementById('complaintIdDisplay').textContent = 'REF: ' + refId;
+
+  // Store form data for PDF generation
+  window._complaintData = {
+    refId, name, phone,
+    email:     document.getElementById('c_email').value.trim(),
+    aadhaar:   document.getElementById('c_aadhaar').value.trim(),
+    address,   type, date,
+    time:      document.getElementById('c_time').value,
+    location,
+    accused:   document.getElementById('c_accused').value.trim() || 'Unknown',
+    desc,
+    witnesses: document.getElementById('c_witnesses').value.trim() || 'None',
+    station:   document.getElementById('c_station').value.trim() || 'Nearest Police Station',
+    evidenceCount: evidenceFiles.length,
+    evidenceNames: evidenceFiles.map(f => f.name).join(', ') || 'None',
+    evidenceFiles: evidenceFiles,
+    submittedAt: new Date().toLocaleString('en-IN')
+  };
+
+  // Show success screen
+  document.getElementById('complaintFormWrap').style.display = 'none';
+  document.getElementById('complaintSuccess').classList.add('show');
+}
+
+// ── Generate & download PDF (HTML print approach) ────────────────────────────
+async function downloadComplaintPDF() {
+  const d = window._complaintData;
+  if (!d) return;
+
+  // Convert evidence images to base64 for embedding
+  const imageEmbeds = await Promise.all(
+    d.evidenceFiles
+      .filter(f => f.type.startsWith('image/'))
+      .slice(0, 6)
+      .map(f => new Promise(res => {
+        const r = new FileReader();
+        r.onload = e => res({ name: f.name, src: e.target.result });
+        r.readAsDataURL(f);
+      }))
+  );
+
+  const imagesHtml = imageEmbeds.length
+    ? `<div style="margin-top:18px;">
+        <p style="font-weight:600;margin-bottom:10px;">PHOTOGRAPHIC EVIDENCE:</p>
+        <div style="display:flex;flex-wrap:wrap;gap:10px;">
+          ${imageEmbeds.map(img => `
+            <div style="text-align:center;">
+              <img src="${img.src}" style="width:160px;height:120px;object-fit:cover;border:1px solid #ccc;border-radius:4px;">
+              <p style="font-size:10px;color:#666;margin-top:4px;">${img.name}</p>
+            </div>`).join('')}
+        </div>
+      </div>`
+    : '';
+
+  const html = `<!DOCTYPE html>
+<html><head><meta charset="UTF-8">
+<title>Police Complaint — ${d.refId}</title>
+<style>
+  body { font-family: 'Times New Roman', serif; font-size: 13px; color: #1a1a1a; margin: 0; padding: 40px 50px; line-height: 1.7; }
+  .letterhead { text-align: center; border-bottom: 3px double #1a1a1a; padding-bottom: 14px; margin-bottom: 20px; }
+  .letterhead h1 { font-size: 20px; letter-spacing: 2px; margin: 0; }
+  .letterhead p { font-size: 11px; color: #555; margin: 4px 0 0; }
+  .ref-box { display:flex; justify-content:space-between; font-size: 12px; color: #444; margin-bottom: 20px; }
+  .to-block { margin-bottom: 16px; }
+  .to-block p { margin: 2px 0; }
+  .subject { font-weight: bold; font-size: 14px; text-decoration: underline; margin: 16px 0 12px; }
+  .section { margin-bottom: 14px; }
+  .section-title { font-weight: bold; text-transform: uppercase; font-size: 12px; letter-spacing: 0.5px; border-bottom: 1px solid #ccc; margin-bottom: 6px; padding-bottom: 3px; }
+  .info-grid { display: grid; grid-template-columns: 180px 1fr; gap: 4px 10px; }
+  .info-grid span:first-child { color: #444; font-weight: 600; }
+  .declaration { margin-top: 22px; font-size: 12px; color: #333; border: 1px solid #ccc; padding: 10px 14px; border-radius: 4px; background: #f9f9f9; }
+  .signature-block { margin-top: 40px; display: flex; justify-content: space-between; }
+  .sig-box { text-align: center; }
+  .sig-line { width: 160px; border-top: 1px solid #333; margin: 0 auto 4px; }
+  .footer { margin-top: 30px; text-align: center; font-size: 10px; color: #888; border-top: 1px solid #ddd; padding-top: 10px; }
+  @media print { body { padding: 20px 30px; } }
+</style></head><body>
+
+<div class="letterhead">
+  <h1>⚖ NYAYA LEGAL ASSISTANT</h1>
+  <p>AI-Assisted Complaint Drafting Service &nbsp;|&nbsp; nyaya.in</p>
+</div>
+
+<div class="ref-box">
+  <span><strong>Reference No:</strong> ${d.refId}</span>
+  <span><strong>Date:</strong> ${d.submittedAt}</span>
+</div>
+
+<div class="to-block">
+  <p>To,</p>
+  <p><strong>The Station House Officer (SHO),</strong></p>
+  <p>${d.station}</p>
+</div>
+
+<div class="subject">Subject: Complaint Regarding ${d.type}</div>
+
+<p>Respected Sir/Madam,</p>
+<p>I, the undersigned, hereby lodge a formal complaint with regard to the incident described below and request your immediate intervention and action as per the provisions of law.</p>
+
+<div class="section">
+  <div class="section-title">1. Complainant Details</div>
+  <div class="info-grid">
+    <span>Name:</span><span>${d.name}</span>
+    <span>Phone:</span><span>${d.phone}</span>
+    ${d.email ? `<span>Email:</span><span>${d.email}</span>` : ''}
+    ${d.aadhaar ? `<span>ID/Aadhaar:</span><span>${d.aadhaar}</span>` : ''}
+    <span>Address:</span><span>${d.address}</span>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">2. Incident Details</div>
+  <div class="info-grid">
+    <span>Nature of Complaint:</span><span>${d.type}</span>
+    <span>Date of Incident:</span><span>${new Date(d.date).toLocaleDateString('en-IN', {day:'2-digit',month:'long',year:'numeric'})}</span>
+    ${d.time ? `<span>Time of Incident:</span><span>${d.time}</span>` : ''}
+    <span>Location:</span><span>${d.location}</span>
+    <span>Accused / Suspect:</span><span>${d.accused}</span>
+    <span>Witnesses:</span><span>${d.witnesses}</span>
+  </div>
+</div>
+
+<div class="section">
+  <div class="section-title">3. Description of Incident</div>
+  <p style="text-align:justify;">${d.desc.replace(/\n/g, '<br>')}</p>
+</div>
+
+<div class="section">
+  <div class="section-title">4. Evidence Attached</div>
+  <p>${d.evidenceCount > 0 ? `${d.evidenceCount} file(s) attached: ${d.evidenceNames}` : 'No digital evidence attached.'}</p>
+  ${imagesHtml}
+</div>
+
+<div class="declaration">
+  <strong>Declaration:</strong> I hereby declare that the information provided above is true and correct to the best of my knowledge and belief. I am lodging this complaint in good faith and request the concerned authorities to take appropriate legal action.
+</div>
+
+<div class="signature-block">
+  <div class="sig-box">
+    <div class="sig-line"></div>
+    <p style="font-size:11px;"><strong>${d.name}</strong><br>Complainant<br>${d.phone}</p>
+  </div>
+  <div class="sig-box">
+    <div class="sig-line"></div>
+    <p style="font-size:11px;"><strong>Receiving Officer</strong><br>Signature &amp; Stamp<br>Date: ___________</p>
+  </div>
+</div>
+
+<div class="footer">
+  Generated by Nyaya Legal Assistant &nbsp;|&nbsp; Ref: ${d.refId} &nbsp;|&nbsp; ${d.submittedAt}<br>
+  This document is AI-assisted and not a substitute for professional legal advice.
+</div>
+
+</body></html>`;
+
+  const blob = new Blob([html], { type: 'text/html' });
+  const url  = URL.createObjectURL(blob);
+  const win  = window.open(url, '_blank');
+  // Trigger print dialog after load so user can Save as PDF
+  if (win) {
+    win.addEventListener('load', () => {
+      setTimeout(() => { win.print(); }, 400);
+    });
+  }
+}
+
+// ── Reset complaint form ─────────────────────────────────────────────────────
+function resetComplaint() {
+  document.getElementById('complaintFormWrap').style.display = 'block';
+  document.getElementById('complaintSuccess').classList.remove('show');
+  document.getElementById('c_name').value = '';
+  document.getElementById('c_phone').value = '';
+  document.getElementById('c_email').value = '';
+  document.getElementById('c_aadhaar').value = '';
+  document.getElementById('c_address').value = '';
+  document.getElementById('c_type').value = '';
+  document.getElementById('c_date').value = '';
+  document.getElementById('c_time').value = '';
+  document.getElementById('c_location').value = '';
+  document.getElementById('c_accused').value = '';
+  document.getElementById('c_description').value = '';
+  document.getElementById('c_witnesses').value = '';
+  document.getElementById('c_station').value = '';
+  document.querySelectorAll('.ctype-btn').forEach(b => b.classList.remove('selected'));
+  evidenceFiles = [];
+  renderEvidenceGrid();
+  window._complaintData = null;
+}
+</script>
+</body>
+</html>
